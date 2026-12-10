@@ -1,4 +1,4 @@
-"""Stage-A contract tests for laozheng."""
+"""Stage-A contract tests for labor_dispute."""
 from __future__ import annotations
 
 import json
@@ -8,12 +8,12 @@ from typing import Any
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from laozheng.domain.engine import CaseValidationError, build_draft, canonical_digest
-from laozheng.iface.cli import app
-from laozheng.iface.web import app as web_app
+from labor_dispute.domain.engine import CaseValidationError, build_draft, canonical_digest
+from labor_dispute.iface.cli import app
+from labor_dispute.iface.web import app as web_app
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE_PATH = ROOT / "examples" / "laozheng-case.json"
+SAMPLE_PATH = ROOT / "examples" / "labor-dispute-case.json"
 runner = CliRunner()
 client = TestClient(web_app)
 
@@ -24,7 +24,7 @@ def sample() -> dict[str, Any]:
 
 def test_sample_is_synthetic_and_complete() -> None:
     case = sample()
-    assert case["case_id"] == "laozheng-synthetic-001"
+    assert case["case_id"] == "labor-dispute-synthetic-001"
     assert case["facts"]["synthetic"] is True
     assert case["sources"]
 

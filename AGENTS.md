@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓属于 `next40-20261210`，任务 ID `next40-11-laozheng-20261210`。
+本仓属于 `next40-20261210`，任务 ID `next40-11-labor-dispute-20261210`。
 
 ## 必读
 
@@ -10,8 +10,8 @@
 
 ## 工程入口
 
-- CLI：`python -m laozheng intake --input examples/laozheng-case.json`
-- Web：`uvicorn laozheng.iface.web:app`
+- CLI：`python -m labor_dispute intake --input examples/labor-dispute-case.json`
+- Web：`uvicorn labor_dispute.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
 

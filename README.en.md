@@ -20,8 +20,8 @@ The model performs semantic judgement, evidence selection, attribution, routing,
 python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-python -m laozheng intake --input examples/laozheng-case.json --out draft.json
-uvicorn laozheng.iface.web:app --reload
+python -m labor_dispute intake --input examples/labor-dispute-case.json --out draft.json
+uvicorn labor_dispute.iface.web:app --reload
 ```
 
 ## Author

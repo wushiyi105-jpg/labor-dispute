@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "laozheng"
+name = "labor_dispute"
 version = "0.1.0"
 description = "劳动仲裁：面向劳动者维权侧，非企业侧"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-laozheng = "laozheng.iface.cli:app"
+labor_dispute = "labor_dispute.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["laozheng"]
+packages = ["labor_dispute"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["laozheng"]
+known-first-party = ["labor_dispute"]
