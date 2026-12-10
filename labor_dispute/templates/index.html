@@ -1,38 +1,274 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>劳动仲裁</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }}｜主张证据矩阵</title>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-           background: #f5f7fb; color: #172033; }
-    main { max-width: 820px; margin: 0 auto; padding: 48px 20px 64px; }
-    .card { background: #fff; border: 1px solid #dbe2ef; border-radius: 18px;
-            padding: 28px; box-shadow: 0 12px 32px rgba(24, 39, 75, .06); }
-    .tag { display: inline-block; background: #eef4ff; color: #2456b6; border-radius: 999px;
-           padding: 6px 12px; font-size: 13px; }
-    h1 { margin: 16px 0 8px; font-size: 32px; }
-    p { line-height: 1.75; color: #46536a; }
-    code { background: #f2f4f8; padding: 2px 6px; border-radius: 6px; }
-    .grid { display: grid; gap: 14px; margin-top: 24px; }
-    .item { border-top: 1px solid #e8edf5; padding-top: 14px; }
+    :root {
+      --ink: #1d2433;
+      --muted: #5a6478;
+      --line: #dfe3ea;
+      --bg: #f5f6f9;
+      --accent: #2f5bd7;
+      --warn: #b4451f;
+      --ok: #1f7a4d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    header {
+      padding: 28px 24px 18px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0 0 6px; font-size: 22px; }
+    header p { margin: 0; color: var(--muted); font-size: 14px; }
+    main { max-width: 1120px; margin: 0 auto; padding: 22px 18px 60px; }
+    section {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    section h2 { margin: 0 0 12px; font-size: 17px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    button {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.ghost { background: #fff; color: var(--accent); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .status { font-size: 13px; color: var(--muted); }
+    .metrics { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 14px;
+      min-width: 120px;
+      background: #fbfcfe;
+    }
+    .metric b { display: block; font-size: 18px; }
+    .metric span { color: var(--muted); font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: #fafbfd; }
+    .action {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .action h3 { margin: 0 0 6px; font-size: 14px; }
+    .action .meta { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    .action textarea { min-height: 70px; }
+    .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; }
+    .pill.high { background: #fde8e2; color: var(--warn); }
+    .pill.mid { background: #fff4dd; color: #8a5a00; }
+    .pill.low { background: #e8f5ec; color: var(--ok); }
+    .hidden { display: none; }
+    footer { max-width: 1120px; margin: 0 auto; padding: 0 18px 40px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 720px) {
+      header { padding: 20px 14px 14px; }
+      main { padding: 16px 12px 48px; }
+      .metric { min-width: 96px; }
+      table { font-size: 12px; }
+    }
   </style>
 </head>
 <body>
+<header>
+  <h1>{{ title }}｜{{ artifact }}</h1>
+  <p>{{ difference }}｜{{ model_task }}｜v{{ version }}</p>
+</header>
 <main>
-  <section class="card">
-    <span class="tag">A · 原创骨架，模型路径待实现</span>
-    <h1>劳动仲裁</h1>
-    <p>面向劳动者维权侧，非企业侧。</p>
-    <div class="grid">
-      <div class="item"><strong>核心模型任务</strong><p>把用户事实整理为主张与证据链，指出缺口与需核实的时效事项</p></div>
-      <div class="item"><strong>正式产物</strong><p>主张证据矩阵</p></div>
-      <div class="item"><strong>当前接口</strong>
-        <p><code>POST /intake</code> 输入案例 JSON，返回 <code>model_pending</code> 草稿；
-        CLI 使用 <code>python -m labor_dispute intake</code>。</p></div>
+  <section>
+    <h2>第一步：载入案件材料</h2>
+    <p class="status">粘贴案件 JSON，或直接载入合成样例。金额、时效与适用检查项由程序算定，模型只写缺口与行动。</p>
+    <div class="row">
+      <button id="load-sample" class="ghost">载入合成样例</button>
+      <button id="intake">测算并核对</button>
+      <span id="intake-status" class="status"></span>
+    </div>
+    <textarea id="case-json" placeholder="案件 JSON"></textarea>
+  </section>
+
+  <section id="facts-panel" class="hidden">
+    <h2>第二步：确认测算结果并生成矩阵</h2>
+    <div class="metrics" id="metrics"></div>
+    <p class="status" id="facts-note"></p>
+    <div class="row">
+      <button id="review">生成主张证据矩阵</button>
+      <span id="review-status" class="status"></span>
+    </div>
+    <div id="limits"></div>
+  </section>
+
+  <section id="review-panel" class="hidden">
+    <h2>第三步：核对缺口、调整行动、确认保存</h2>
+    <p class="status" id="summary"></p>
+    <div id="matrix"></div>
+    <h2 style="font-size:15px;margin-top:18px;">补证行动（可直接改写说明）</h2>
+    <div id="actions"></div>
+    <div class="row">
+      <button id="confirm">确认并保存</button>
+      <span id="confirm-status" class="status"></span>
+    </div>
+    <div id="exports" class="row hidden">
+      <a id="export-md" class="status" target="_blank" rel="noopener">导出 Markdown</a>
+      <a id="export-json" class="status" target="_blank" rel="noopener">导出 JSON</a>
     </div>
   </section>
 </main>
+<footer>
+  结果用于举证准备，不构成法律意见。程序算定金额与时效，模型输出须通过等级、主张集合、顺序、覆盖、数字与措辞门禁。
+</footer>
+<script>
+  const state = { case: null, bundle: null, record: null };
+
+  const $ = (id) => document.getElementById(id);
+  const text = (node, value) => { node.textContent = value; };
+
+  async function post(url, payload) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(body.detail || `HTTP ${response.status}`);
+    }
+    return body;
+  }
+
+  $("load-sample").addEventListener("click", async () => {
+    const response = await fetch("/api/sample");
+    const sample = await response.json();
+    $("case-json").value = JSON.stringify(sample, null, 2);
+    text($("intake-status"), "已载入合成样例");
+  });
+
+  $("intake").addEventListener("click", async () => {
+    try {
+      state.case = JSON.parse($("case-json").value);
+    } catch (error) {
+      text($("intake-status"), `JSON 解析失败：${error.message}`);
+      return;
+    }
+    try {
+      const bundle = await post("/api/intake", state.case);
+      state.bundle = bundle;
+      renderFacts(bundle);
+      text($("intake-status"), "测算完成");
+    } catch (error) {
+      text($("intake-status"), `测算失败：${error.message}`);
+    }
+  });
+
+  function renderFacts(bundle) {
+    const summary = bundle.hard_fact_summary;
+    $("facts-panel").classList.remove("hidden");
+    const items = [
+      ["主张", summary.claims_total],
+      ["适用检查项", summary.applicable_count],
+      ["已具备", summary.satisfied_count],
+      ["风险条目", summary.findings_total],
+      ["高/中/低", `${summary.high}/${summary.medium}/${summary.low}`],
+      ["风险得分", summary.risk_score],
+    ];
+    $("metrics").innerHTML = items
+      .map(([label, value]) => `<div class="metric"><b>${value}</b><span>${label}</span></div>`)
+      .join("");
+    text($("facts-note"), `结论：${summary.conclusion}｜覆盖 ${(summary.coverage_ratio * 100).toFixed(1)}%`);
+    const limits = bundle.hard_facts.limits
+      .map((row) => `<tr><td>${row.claim_id}</td><td>${row.type}</td><td>${row.status}</td><td>${row.deadline || "-"}</td><td>${row.days_left === null ? "-" : row.days_left}</td><td>${row.note}</td></tr>`)
+      .join("");
+    $("limits").innerHTML = `<table><thead><tr><th>主张</th><th>类型</th><th>时效状态</th><th>到期日</th><th>剩余天数</th><th>说明</th></tr></thead><tbody>${limits}</tbody></table>`;
+  }
+
+  $("review").addEventListener("click", async () => {
+    text($("review-status"), "调用运行时模型…");
+    try {
+      const bundle = await post("/api/review", { case: state.case });
+      state.bundle = bundle;
+      renderReview(bundle);
+      text($("review-status"), "模型输出已通过门禁");
+    } catch (error) {
+      text($("review-status"), `生成失败：${error.message}`);
+    }
+  });
+
+  function renderReview(bundle) {
+    $("review-panel").classList.remove("hidden");
+    text($("summary"), bundle.review.summary);
+    const rows = bundle.hard_facts.checks
+      .map((check) => {
+        const finding = bundle.hard_facts.findings.find((row) => row.check_id === check.check_id);
+        const severity = finding ? finding.severity : "-";
+        const tier = finding ? finding.tier : "-";
+        const pill = severity === "高" ? "high" : severity === "中" ? "mid" : "low";
+        return `<tr><td>${check.check_id} ${check.title}</td><td>${check.group_name}</td><td>${check.status}</td><td><span class="pill ${pill}">${severity}</span></td><td>${tier}</td><td>${check.claim_ids.join("、")}</td><td>${(finding && finding.missing_tags || []).join("、") || "-"}</td></tr>`;
+      })
+      .join("");
+    $("matrix").innerHTML = `<table><thead><tr><th>检查项</th><th>组</th><th>状态</th><th>等级</th><th>优先级</th><th>主张</th><th>缺口</th></tr></thead><tbody>${rows}</tbody></table>`;
+    $("actions").innerHTML = bundle.review.actions
+      .map(
+        (action) => `<div class="action" data-step="${action.step_no}">
+          <h3>${action.step_no}. ${action.title}</h3>
+          <div class="meta">${action.check_id}｜${action.owner}｜${action.due_days} 天内｜关联 ${action.finding_ids.join("、")}</div>
+          <textarea data-detail="${action.step_no}">${action.detail}</textarea>
+        </div>`,
+      )
+      .join("");
+  }
+
+  $("confirm").addEventListener("click", async () => {
+    const edits = {};
+    document.querySelectorAll("[data-detail]").forEach((node) => {
+      const step = node.getAttribute("data-detail");
+      const original = state.bundle.review.actions.find((item) => String(item.step_no) === step);
+      if (original && node.value.trim() !== original.detail) {
+        edits[step] = node.value.trim();
+      }
+    });
+    try {
+      let bundle = state.bundle;
+      if (Object.keys(edits).length) {
+        bundle = await post("/api/review/edit", { bundle, edits });
+        state.bundle = bundle;
+        renderReview(bundle);
+      }
+      const record = await post("/api/confirm", { case: state.case, bundle });
+      state.record = record;
+      text($("confirm-status"), `已保存：${record.matrix_id}`);
+      $("exports").classList.remove("hidden");
+      $("export-md").href = `/api/matrices/${record.matrix_id}/export.md`;
+      $("export-json").href = `/api/matrices/${record.matrix_id}/export.json`;
+    } catch (error) {
+      text($("confirm-status"), `确认失败：${error.message}`);
+    }
+  });
+</script>
 </body>
 </html>

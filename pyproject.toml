@@ -4,12 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "labor_dispute"
-version = "0.1.0"
-description = "劳动仲裁：面向劳动者维权侧，非企业侧"
+version = "0.2.0"
+description = "劳动仲裁：面向劳动者一方的举证准备（主张证据矩阵）"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Luo Zhizhi" }]
+authors = [{ name = "罗之之", email = "15071889700@example.com" }]
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.30,<1",
@@ -30,6 +30,10 @@ labor_dispute = "labor_dispute.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["labor_dispute"]
+force-include = { "examples" = "examples" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100

@@ -1,22 +1,42 @@
 # 劳动仲裁
 
-面向劳动者维权侧，非企业侧。本仓从「法务/合规」场景的独立任务出发，不做通用聊天壳。
+面向劳动者一方的举证准备工具：把当事人陈述、证据清单与事件时间线，整理成一张可执行的
+**主张证据矩阵**。不做通用聊天壳，也不做企业侧合规。
 
-## 当前阶段
+## 现在能做什么
 
-阶段 A：原创骨架已建立。运行时模型核心路径尚未实现，正式结果不得由规则假装完成。当前 CLI/Web 只提供输入校验、硬事实摘要与 `model_pending` 草稿壳，后续阶段 B 才补齐真实模型调用、确认保存和导出。
+1. `intake`：校验案件材料，由程序算定主张金额、可请求月数、时效剩余天数与适用检查项。
+2. `review`：调用运行时模型，在给定事实内写证据缺口、补证行动与沟通话术；模型输出必须
+   通过七类门禁才会被接受，未配置模型直接失败，不写半成品。
+3. `confirm`：核对输入、硬事实、模型原始输出与确认版四段摘要，写入 SQLite（同案同输入幂等）。
+4. `export`：导出 JSON 或 Markdown（主张证据矩阵，十节）。
+5. Web：三步工作台（载入材料 → 生成矩阵并改写行动 → 确认导出），窄屏自适应。
 
-## 核心模型任务
+## 业务设计
 
-> 把用户事实整理为主张与证据链，指出缺口与需核实的时效事项
+- 26 项检查项，分 7 组：主体与劳动关系、仲裁时效、工资类主张、解除类主张、社保与福利、
+  程序准备、证据能力。
+- 每项检查项声明所需证据标签与是否阻断；程序按证据清单逐项核对，得出「已具备／部分／缺失」。
+- 金额测算：欠付工资、加班费（1.5／2／3 倍按时薪折算）、二倍工资（上限 11 个月）、
+  经济补偿（工作年限折算 × 月均工资）、赔偿金（二倍补偿）、未休年休假（200% 额外部分）。
+- 时效推算：一般一年；劳动报酬在存续期间不受限制、终止后一年；二倍工资逐月起算；
+  社保补缴与工伤走行政或认定路径。有书面主张记录时按中断顺延，并记录中断事件编号。
+- 顺序约束：19 条依赖（如「劳动关系证据」先于「欠付工资明细」、「解除事实」先于「解除通知送达」），
+  优先级会向后传递，避免出现「P1 等 P2」。
 
-正式产物：主张证据矩阵
+## 模型门禁
 
-模型负责语义判断、证据选择、归因、分办或生成内容；金额、比率、阈值、资格等硬条件由程序先算，模型不得改写。无模型、超时、非法输出或未知引用时保留输入和失败状态，不伪造成功。
+| 门禁 | 规则 |
+| --- | --- |
+| 键集 | 只允许 summary / risk_notes / actions / wordings |
+| 覆盖 | 每条风险条目必须且只能被说明一次 |
+| 等级 | severity 必须等于程序基线，不得下调 |
+| 主张集合 | claim_ids 必须与该条目的主张集合完全一致 |
+| 顺序 | P1 全在 P2 前、P2 全在 P3 前，依赖边 before 必须早于 after |
+| 覆盖行动 | 阻断、高等级、缺失条目必须被至少一条行动引用 |
+| 数字与措辞 | 数字必须回溯事实；拦截「必赢／保证胜诉／零风险／伪造／倒签」等表述 |
 
-## 硬事实与来源
-
-证据要件清单+时效规则 逐项核对。样例为合成数据，只用于契约测试，不代表实时数据库；正式使用须标注地区、生效日期、版本和来源。
+行动说明可改写，但改完必须重跑同一套门禁；改写前后都留痕，确认时用 final 哈希锁定。
 
 ## 快速开始
 
@@ -24,36 +44,50 @@
 python -m venv .venv
 . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-python -m labor_dispute intake --input examples/labor-dispute-case.json --out draft.json
+
+python -m labor_dispute intake --input examples/labor-dispute-case.json --out facts.json
+python -m labor_dispute review --input examples/labor-dispute-case.json --out bundle.json
+python -m labor_dispute confirm --input examples/labor-dispute-case.json --bundle bundle.json --out record.json
+python -m labor_dispute export --matrix-id <id> --format md --out matrix.md
 uvicorn labor_dispute.iface.web:app --reload
 ```
 
-- CLI 独立读取 JSON 输入，写出 `model_pending` 草稿，并对缺失字段返回退出码 2。
-- Web 提供 `GET /`、`POST /intake` 与 `GET /healthz`，返回同一领域草稿结构。
-- `python -m labor_dispute doctor` 检查包版本和样例可读性。
+未配置模型时：`intake` 正常产出测算事实，`review` 返回退出码 3 且不写文件。
 
-## 输入样例
+## 环境变量
 
-`examples/labor-dispute-case.json` 为合成契约样例，结构包含 `case_id`、`title`、`context`、`facts`、`sources`。请勿把它当作真实业务记录。
+```text
+LLM_BASE_URL=          # OpenAI 兼容端点，必须以 http:// 或 https:// 开头
+LLM_MODEL=
+LLM_API_KEY=
+LLM_TIMEOUT=60
+LABOR_DISPUTE_DB=labor_dispute.db
+```
+
+## 样例
+
+`examples/labor-dispute-case.json` 是合成案件：某运营岗员工被口头辞退，涉及欠薪、加班费、
+二倍工资、赔偿金、年休假与社保补缴 6 项主张。样例结果为：适用检查项 25 项、已具备 13 项、
+风险条目 12 条（高 5／中 6／低 1）、风险得分 9、结论「证据不足，建议先补证再申请」，
+二倍工资一项已过时效（`CL-03`，到期日 2026-03-01）。
 
 ## 目录
 
 ```text
 labor_dispute/
-  domain/       输入校验与草稿壳
+  domain/       analysis（检查项书目）/ claims（测算与时效）/ facts / model / engine / render / store
   iface/        Typer CLI / FastAPI Web
-  templates/    Web 首页
+  templates/    Web 三步工作台
 examples/       合成输入
 docs/           商用标准、AI 能力边界、构建状态
-tests/          契约测试
+tests/          契约、模型门禁、端到端流程
 ```
 
-## 开发边界
+## 边界
 
-- Python 3.10+；依赖用途与运行/开发区分见 `pyproject.toml`。
+- 结果用于举证准备，不构成法律意见；金额与时效为程序按输入事实推定，最终以仲裁机构认定为准。
+- 样例为合成数据，真实使用须替换为授权材料并标注地区与来源版本。
 - 不在仓库内提交真实 Key；`.env.example` 仅列变量名。
-- 阶段 B 起用合成 OpenAI 兼容 HTTP 端点跑通真实模型路径，真实模型效果另行记录。
-- 商用标准全文见 `docs/PRODUCT_STANDARD.md`，能力边界见 `docs/AI_CAPABILITIES.md`。
 
 ## 作者
 

@@ -26,6 +26,9 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Test
+        env:
+          LABOR_DISPUTE_SYNTHETIC_EVIDENCE: ${{ github.workspace }}/synthetic-http-evidence.json
+          LABOR_DISPUTE_DB: ${{ github.workspace }}/pytest.db
         run: pytest -q --junitxml=junit.xml
       - name: Upload JUnit
         if: always()
@@ -34,3 +37,53 @@ jobs:
           name: junit-${{ matrix.python-version }}
           path: junit.xml
           if-no-files-found: warn
+      - name: Upload synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-evidence-${{ matrix.python-version }}
+          path: synthetic-http-evidence.json
+          if-no-files-found: warn
+      - name: Wheel external install and CLI smoke
+        run: |
+          python -m pip wheel . --no-deps -w dist
+          python -m venv /tmp/labor-dispute-wheel
+          /tmp/labor-dispute-wheel/bin/pip install dist/*.whl
+          LABOR_DISPUTE_DB=/tmp/labor-dispute-wheel.db \
+            /tmp/labor-dispute-wheel/bin/labor_dispute intake \
+            --input examples/labor-dispute-case.json --out /tmp/labor-facts.json
+          grep -q '"conclusion": "证据不足，建议先补证再申请"' /tmp/labor-facts.json
+          LABOR_DISPUTE_DB=/tmp/labor-dispute-wheel.db \
+            /tmp/labor-dispute-wheel/bin/labor_dispute doctor
+      - name: Unconfigured model must fail loudly
+        run: |
+          if env -u LLM_BASE_URL -u LLM_MODEL -u LLM_API_KEY \
+            LABOR_DISPUTE_DB=/tmp/labor-dispute-wheel.db \
+            /tmp/labor-dispute-wheel/bin/labor_dispute review \
+            --input examples/labor-dispute-case.json --out /tmp/labor-bundle.json; then
+            echo "review must fail when the runtime model is not configured"
+            exit 1
+          fi
+          test ! -f /tmp/labor-bundle.json
+      - name: Web startup smoke
+        run: |
+          LABOR_DISPUTE_DB=/tmp/labor-dispute-web.db \
+            /tmp/labor-dispute-wheel/bin/uvicorn labor_dispute.iface.web:app \
+            --host 127.0.0.1 --port 8770 > /tmp/labor-web.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8770/healthz > /tmp/labor-health.json; then break; fi
+            sleep 1
+          done
+          grep -q '"status":"ok"' /tmp/labor-health.json
+          curl -fsS http://127.0.0.1:8770/api/sample > /tmp/labor-sample.json
+          grep -q '"synthetic":true' /tmp/labor-sample.json
+          curl -fsS -X POST http://127.0.0.1:8770/api/intake \
+            -H 'Content-Type: application/json' \
+            --data-binary @examples/labor-dispute-case.json > /tmp/labor-api.json
+          grep -q '"status":"facts_ready"' /tmp/labor-api.json
+          grep -q '"claims_total":6' /tmp/labor-api.json
+          curl -fsS http://127.0.0.1:8770/api/model-status > /tmp/labor-model.json
+          grep -q '"configured":false' /tmp/labor-model.json
+          curl -fsS http://127.0.0.1:8770/ > /tmp/labor-index.html
+          grep -q '主张证据矩阵' /tmp/labor-index.html
+          grep -q '确认并保存' /tmp/labor-index.html

@@ -1,18 +1,24 @@
-# 劳动仲裁
+# Labor Dispute
 
-面向劳动者维权侧，非企业侧. This repository is an independent task tool for the "法务/合规" domain, not a generic chat wrapper.
+Evidence preparation for the worker side: turn a statement, an evidence list and an event
+timeline into an actionable **claim-evidence matrix**. Not a chat shell, not employer-side compliance.
 
-## Stage
+## What it does
 
-Stage A: original repository skeleton. The runtime model path is not implemented yet. The CLI and Web entry points currently validate input, summarize deterministic facts, and emit a `model_pending` draft only. Stage B will add the real model call, confirmation, persistence, and export.
+1. `intake` validates the case and computes claim amounts, requestable months, limitation days
+   left and applicable checks — all deterministic.
+2. `review` calls the runtime model for evidence gaps, remediation steps and wording; the output
+   must pass seven gates. Without a configured model it fails loudly and writes nothing.
+3. `confirm` verifies the input, hard-fact, model-output and final digests, then stores the record
+   in SQLite (idempotent per case and input hash).
+4. `export` renders JSON or a ten-section Markdown matrix.
+5. Web UI: three steps (load case → review and edit actions → confirm and export).
 
-## Core model task
+## Gates
 
-> 把用户事实整理为主张与证据链，指出缺口与需核实的时效事项
-
-Formal artifact: 主张证据矩阵
-
-The model performs semantic judgement, evidence selection, attribution, routing, or generation. Amounts, ratios, thresholds, and eligibility are computed by code first and cannot be rewritten by the model. Missing model configuration, timeouts, invalid output, and unknown references keep an explicit failure state; they never fabricate success.
+Key set, per-finding coverage, severity locked to the program baseline, claim-id sets matched
+exactly, priority and dependency ordering, coverage of blocking/high/missing findings, and a
+number/whitelist check that blocks promises such as "guaranteed win".
 
 ## Quick start
 
@@ -20,9 +26,12 @@ The model performs semantic judgement, evidence selection, attribution, routing,
 python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-python -m labor_dispute intake --input examples/labor-dispute-case.json --out draft.json
+python -m labor_dispute intake --input examples/labor-dispute-case.json --out facts.json
 uvicorn labor_dispute.iface.web:app --reload
 ```
+
+Set `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` to enable `review`. The sample is synthetic.
+Results support evidence preparation only and are not legal advice.
 
 ## Author
 

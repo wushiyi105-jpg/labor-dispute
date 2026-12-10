@@ -1,33 +1,167 @@
 {
   "case_id": "labor-dispute-synthetic-001",
-  "title": "劳动仲裁",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
-  "facts": {
-    "synthetic": true,
-    "scenario": "合成样例：劳动仲裁；仅用于建仓与契约测试，不代表真实业务记录",
-    "matter": "合成合同/事项",
-    "clauses": [
-      {
-        "id": "C-01",
-        "text": "合成条款原文"
-      }
-    ],
-    "timeline": [
-      {
-        "date": "2026-11-01",
-        "event": "合成事件"
-      }
-    ],
-    "jurisdiction": "示例地区，需按真实适用法域复核"
+  "title": "劳动仲裁主张证据矩阵",
+  "assessment_date": "2026-12-10",
+  "synthetic": true,
+  "context": "合成样例：某互联网服务公司的运营岗员工离职后拟申请仲裁。全部人名、单位名与金额均为虚构，仅用于产品自检，不代表真实案件。",
+  "worker": {
+    "region": "示例市",
+    "position": "运营专员",
+    "employment_start": "2024-03-01",
+    "employment_end": "2026-09-30",
+    "contract_signed": true,
+    "contract_start": "2024-05-10",
+    "probation_months": 3,
+    "monthly_wage": 9000,
+    "avg_wage_12m": 9000,
+    "wage_arrears_months": 2,
+    "overtime_weekday_hours": 60,
+    "overtime_weekend_hours": 40,
+    "overtime_holiday_hours": 8,
+    "overtime_paid": false,
+    "annual_leave_total_days": 10,
+    "annual_leave_used_days": 4,
+    "social_insurance_paid": false,
+    "termination_type": "employer_terminate",
+    "termination_notice_days": 0,
+    "termination_reason_documented": false
   },
-  "sources": [
+  "claims": [
     {
-      "name": "劳动仲裁合成样例",
-      "version": "2026-12-10",
-      "note": "synthetic fixture"
+      "claim_id": "CL-01",
+      "type": "工资",
+      "amount_claimed": 20000,
+      "period_start": "2026-08-01",
+      "period_end": "2026-09-30",
+      "description": "2026 年 8 月至 9 月工资未发，按月工资 9000 元主张"
+    },
+    {
+      "claim_id": "CL-02",
+      "type": "加班费",
+      "amount_claimed": 15000,
+      "period_start": "2025-01-01",
+      "period_end": "2026-09-30",
+      "description": "工作日延时 60 小时、休息日 40 小时、法定节假日 8 小时，按 1.5 倍、2 倍、3 倍主张"
+    },
+    {
+      "claim_id": "CL-03",
+      "type": "二倍工资",
+      "amount_claimed": 81000,
+      "period_start": "2024-04-01",
+      "period_end": "2025-02-28",
+      "description": "入职两个月后才签书面合同，主张未签期间二倍工资差额"
+    },
+    {
+      "claim_id": "CL-04",
+      "type": "赔偿金",
+      "amount_claimed": 54000,
+      "period_start": "2026-09-30",
+      "period_end": "2026-09-30",
+      "description": "单位以组织调整为由口头辞退且未提前通知，主张违法解除赔偿金"
+    },
+    {
+      "claim_id": "CL-05",
+      "type": "年休假",
+      "amount_claimed": 5000,
+      "period_start": "2025-01-01",
+      "period_end": "2026-09-30",
+      "description": "应休 10 天、已休 4 天，主张未休 6 天的 200% 工资"
+    },
+    {
+      "claim_id": "CL-06",
+      "type": "社保补缴",
+      "amount_claimed": 0,
+      "period_start": "2024-03-01",
+      "period_end": "2026-09-30",
+      "description": "在职期间未缴社保，要求补缴"
     }
   ],
-  "user_preferences": [
-    "待阶段 B 由用户输入补充"
+  "events": [
+    {
+      "event_id": "EV-01",
+      "name": "入职并开始工作",
+      "date": "2024-03-01",
+      "kind": "其他",
+      "documented": true,
+      "note": "有工牌、入职登记表与工资流水"
+    },
+    {
+      "event_id": "EV-02",
+      "name": "主管口头通知解除",
+      "date": "2026-09-30",
+      "kind": "解除",
+      "documented": false,
+      "note": "仅在办公室口头告知，没有书面通知"
+    },
+    {
+      "event_id": "EV-03",
+      "name": "微信向人事主张欠薪",
+      "date": "2026-10-08",
+      "kind": "主张",
+      "documented": true,
+      "note": "聊天记录完整，对方已读"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E-01",
+      "name": "书面劳动合同（2024-05-10 签订）",
+      "kind": "书证",
+      "proves": ["劳动关系", "合同签订", "原件"],
+      "claim_ids": [],
+      "obtained": true,
+      "original": true,
+      "dated": true
+    },
+    {
+      "evidence_id": "E-02",
+      "name": "工资卡银行流水（2024-03 至 2026-09）",
+      "kind": "银行流水",
+      "proves": ["工资标准", "银行流水"],
+      "claim_ids": [],
+      "obtained": true,
+      "original": true,
+      "dated": true
+    },
+    {
+      "evidence_id": "E-03",
+      "name": "工资条截图（2026-08、2026-09 缺失）",
+      "kind": "电子数据",
+      "proves": ["欠付明细", "电子数据"],
+      "claim_ids": ["CL-01"],
+      "obtained": true,
+      "original": false,
+      "dated": true
+    },
+    {
+      "evidence_id": "E-04",
+      "name": "工作群聊天记录（含加班安排与辞退沟通）",
+      "kind": "电子数据",
+      "proves": ["电子数据", "解除通知"],
+      "claim_ids": ["CL-02", "CL-04"],
+      "obtained": true,
+      "original": false,
+      "dated": true
+    },
+    {
+      "evidence_id": "E-05",
+      "name": "同组同事书面证言",
+      "kind": "证人证言",
+      "proves": ["证人证言"],
+      "claim_ids": [],
+      "obtained": true,
+      "original": true,
+      "dated": true
+    }
+  ],
+  "sources": [
+    {
+      "name": "中华人民共和国劳动争议调解仲裁法",
+      "version": "2008-05-01 施行"
+    },
+    {
+      "name": "中华人民共和国劳动合同法",
+      "version": "2012-12-28 修正"
+    }
   ]
 }
