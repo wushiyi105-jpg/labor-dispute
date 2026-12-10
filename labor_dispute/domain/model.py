@@ -350,13 +350,15 @@ def validate_model_output(output: Any, draft: dict[str, Any]) -> dict[str, Any]:
             }
         )
 
-    positions: dict[str, int] = {}
+    # 依赖按"引用该条目的最早步骤"判定：条目可能挂在别的行动里，只读 check_id 会漏检。
+    finding_step: dict[str, int] = {}
     for action in normalized_actions:
-        positions.setdefault(action["check_id"], action["step_no"])
+        for ref in action["finding_ids"]:
+            finding_step.setdefault(ref, action["step_no"])
     for edge in draft["hard_facts"]["order_constraints"]:
-        before = positions.get(edge["before"])
-        after = positions.get(edge["after"])
-        if before is not None and after is not None and before >= after:
+        before = finding_step.get(f"F-{edge['before']}")
+        after = finding_step.get(f"F-{edge['after']}")
+        if before is not None and after is not None and before > after:
             raise ModelOutputError(
                 f"补证顺序违反依赖：{edge['before']} 必须先于 {edge['after']} 完成"
             )

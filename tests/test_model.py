@@ -77,12 +77,20 @@ def test_tier_order_is_enforced() -> None:
     assert "优先级顺序" in str(exc.value)
 
 
+def _step_of(actions: list[dict], finding_id: str) -> int:
+    for index, action in enumerate(actions):
+        if finding_id in action["finding_ids"]:
+            return index
+    raise AssertionError(f"{finding_id} 没有被任何行动覆盖")
+
+
 def test_dependency_order_is_enforced() -> None:
     payload = output()
     actions = payload["actions"]
-    assert "F-B03" in actions[0]["finding_ids"]
-    assert "F-F01" in actions[2]["finding_ids"]
-    actions[0], actions[2] = actions[2], actions[0]
+    before = _step_of(actions, "F-B03")
+    after = _step_of(actions, "F-F01")
+    assert before < after
+    actions[before], actions[after] = actions[after], actions[before]
     payload["actions"] = renumber(actions)
     with pytest.raises(ModelOutputError) as exc:
         validate_model_output(payload, draft())
