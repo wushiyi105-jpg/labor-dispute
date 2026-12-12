@@ -150,7 +150,7 @@ def render_markdown(record: dict[str, Any]) -> str:
     )
     lines.append(
         f"- 模型：缺口说明、补证行动、话术；调用状态 {record['model_run']['status']}，"
-        f"耗时 {record['model_run']['elapsed_ms']} 毫秒。"
+        f"决策 {record['model_run'].get('decisions', '-')} 步。"
     )
     lines.append(f"- 输入摘要：`{record['input_sha256']}`")
     lines.append(f"- 硬事实摘要：`{record['hard_facts_sha256']}`")

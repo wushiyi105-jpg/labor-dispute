@@ -494,3 +494,148 @@ def validate_action_edits(
         if key in edits:
             action["detail"] = edits[key]
     return validate_model_output(patched, draft)
+
+
+PLANNER_SYSTEM = (
+    "你是劳动仲裁主张证据矩阵的规划器。每一轮只能输出一个 JSON 决策："
+    '{"action":"tool","tool":"工具名","args":{...},"reason":"为什么查"} 或 '
+    '{"action":"final","output":{...},"reason":"为什么可收口"}。'
+    "只读工具返回程序已算好的检查项、主张、时效、证据与来源，不得改写事实、不得下调等级或优先级。"
+    "最多 5 轮；给出 final 前必须至少成功调用一次工具；工具报错时改查其他工具。"
+    "final 的 output 必须严格符合：summary（30-260 字）、risk_notes（每个 finding 一条，"
+    "severity 等于程序等级，claim_ids 等于该条目的主张集合，"
+    "risk_point 说明证据缺口，exposure 说明对仲裁主张的影响）、"
+    "actions（3-8 条，step_no 连续，check_id 必须是未达标项，"
+    "按 P1→P2→P3 排序，finding_ids 非空并覆盖阻断/高/缺失条目，"
+    "owner 合法，due_days 取程序允许窗口）、"
+    "wordings（3-6 条，channel 合法，text 是该条目的补证/沟通/仲裁陈述措辞）。"
+    "禁止承诺监管结果、禁止伪造法条；数字逐字来自事实。只输出 JSON。"
+)
+
+
+def _endpoint(base_url: str) -> str:
+    base = base_url.rstrip("/")
+    return base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+
+
+def chat_json(
+    messages: list[dict[str, str]],
+    *,
+    config: dict[str, str] | None = None,
+    retries: int = 0,
+) -> dict[str, Any]:
+    config = config or model_config()
+    payload = {
+        "model": config["model"],
+        "messages": messages,
+        "temperature": 0,
+        "response_format": {"type": "json_object"},
+    }
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if config["api_key"]:
+        headers["Authorization"] = f"Bearer {config['api_key']}"
+    endpoint = _endpoint(config["base_url"])
+    attempts = retries + 1
+    for attempt in range(attempts):
+        request = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=float(config["timeout"])) as response:
+                raw = response.read()
+            break
+        except urllib.error.HTTPError as exc:
+            raise ModelCallError(f"模型接口返回 HTTP 错误：{exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            if attempt + 1 >= attempts:
+                raise ModelCallError(f"模型接口网络错误：{exc}") from exc
+            time.sleep(0.5 * (attempt + 1))
+    try:
+        envelope = json.loads(raw.decode("utf-8"))
+        content = envelope["choices"][0]["message"]["content"]
+    except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+        raise ModelCallError("模型响应外壳不合法") from exc
+    if not isinstance(content, str):
+        raise ModelCallError("模型消息体必须是 JSON 字符串")
+    try:
+        parsed = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ModelOutputError(f"模型输出不是合法 JSON：{exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ModelOutputError("模型输出必须是 JSON 对象")
+    return parsed
+
+
+def probe_model() -> dict[str, Any]:
+    config = model_config()
+    started = time.monotonic()
+    try:
+        chat_json(
+            [{"role": "user", "content": "只回复 {\"status\":\"ok\"} 的 JSON。"}],
+            config=config,
+        )
+    except (ModelCallError, ModelOutputError) as exc:
+        return {"status": "failed", "detail": str(exc), "model": config["model"]}
+    return {
+        "status": "ok",
+        "model": config["model"],
+        "host": urllib.parse.urlparse(config["base_url"]).netloc,
+        "elapsed_ms": int((time.monotonic() - started) * 1000),
+    }
+
+
+def _trace_view(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    view = []
+    for item in trace[-4:]:
+        observation = item.get("observation")
+        if isinstance(observation, dict):
+            text = json.dumps(observation, ensure_ascii=False, separators=(",", ":"))
+            if len(text) > 1600:
+                observation = {"truncated": text[:1600]}
+        view.append(
+            {
+                "step": item.get("step"),
+                "action": item.get("action"),
+                "tool": item.get("tool"),
+                "args": item.get("args"),
+                "reason": item.get("reason"),
+                "ok": item.get("ok"),
+                "error": item.get("error"),
+                "observation": observation,
+                "observation_sha256": item.get("observation_sha256"),
+            }
+        )
+    return view
+
+
+def planner_messages(draft: dict[str, Any], state: dict[str, Any]) -> list[dict[str, str]]:
+    payload = {
+        "task": draft["model_task"],
+        "artifact_kind": draft["artifact_kind"],
+        "counts": draft["hard_facts"]["counts"],
+        "risk": draft["hard_facts"]["risk"],
+        "unmet_checks": [
+            {
+                "check_id": item["check_id"],
+                "title": item["title"],
+                "group_name": item["group_name"],
+                "status": item["status"],
+                "blocking": item["blocking"],
+                "claim_ids": item["claim_ids"],
+            }
+            for item in draft["hard_facts"]["checks"]
+            if item["status"] != "达标"
+        ],
+        "claims": [
+            {"claim_id": claim["claim_id"], "type": claim["type"]}
+            for claim in draft["model_input"]["claims"]
+        ],
+        "limits": draft["model_input"]["limits"],
+        "findings": draft["findings"],
+        "step": state["step"],
+        "tools": state["tools"],
+        "trace": _trace_view(state["trace"]),
+    }
+    return [
+        {"role": "system", "content": PLANNER_SYSTEM},
+        {"role": "user", "content": json.dumps(payload, ensure_ascii=False, separators=(",", ":"))},
+    ]

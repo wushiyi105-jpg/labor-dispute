@@ -99,7 +99,7 @@ def test_review_then_edit_confirm_and_export(
     again = confirm_bundle(case, edited, store)
     assert again["matrix_id"] == record["matrix_id"]
     assert store.count() == 1
-    assert record["version"] == "0.2.0"
+    assert record["version"] == "0.4.0"
 
     markdown = export_record(record, "md")
     assert "主张证据矩阵" in markdown
