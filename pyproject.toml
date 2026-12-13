@@ -9,7 +9,7 @@ description = "劳动仲裁：面向劳动者一方的举证准备（主张证�
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "罗之之", email = "15071889700@example.com" }]
+authors = [{ name = "Lucian Vale", email = "LoretaKlohs@outlook.com" }]
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.30,<1",
