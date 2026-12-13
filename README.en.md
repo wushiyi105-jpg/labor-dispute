@@ -35,4 +35,4 @@ Results support evidence preparation only and are not legal advice.
 
 ## Author
 
-Lucian Vale · GitHub @wuLucian Vale105-jpg · LoretaKlohs@outlook.com
+Lucian Vale · GitHub @wushiyi105-jpg · LoretaKlohs@outlook.com

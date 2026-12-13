@@ -91,4 +91,4 @@ tests/          契约、模型门禁、端到端流程
 
 ## 作者
 
-Lucian Vale · GitHub @wuLucian Vale105-jpg · LoretaKlohs@outlook.com
+Lucian Vale · GitHub @wushiyi105-jpg · LoretaKlohs@outlook.com
