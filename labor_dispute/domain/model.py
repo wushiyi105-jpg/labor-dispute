@@ -425,7 +425,9 @@ def run_model(draft: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     )
     started = time.monotonic()
     try:
-        with urllib.request.urlopen(request, timeout=config["timeout"]) as response:  # noqa: S310
+        with urllib.request.urlopen(  # noqa: S310
+            request, timeout=float(config["timeout"])
+        ) as response:
             raw = response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
         raise ModelCallError(f"模型端点返回 HTTP {exc.code}") from exc
